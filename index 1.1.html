@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cube Survivors - Ultimate Edition</title>
+    <style>
+        :root {
+            --bg-dark: #0d0f14;
+            --panel-bg: rgba(20, 24, 34, 0.85);
+            --border-glow: rgba(99, 179, 237, 0.3);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #161b26 0%, #090b10 100%);
+        }
+
+        /* HUD Superior */
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 16px 24px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 280px;
+        }
+
+        .bar-container {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            height: 22px;
+            overflow: hidden;
+            position: relative;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.15s ease-out;
+        }
+
+        #hp-fill {
+            background: linear-gradient(90deg, #dc2626, #f87171);
+            width: 100%;
+        }
+
+        #xp-fill {
+            background: linear-gradient(90deg, #2563eb, #38bdf8);
+            width: 0%;
+        }
+
+        .bar-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+        }
+
+        .hud-stats {
+            display: flex;
+            gap: 16px;
+            background: var(--panel-bg);
+            padding: 10px 18px;
+            border-radius: 12px;
+            border: 1px solid var(--border-glow);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            pointer-events: auto;
+        }
+
+        .stat-box {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        /* Pantallas Superpuestas (Menús) */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 11, 16, 0.78);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .menu-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 32px 40px;
+            max-width: 460px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        }
+
+        h1.game-title {
+            font-size: 2.4rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 28px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px 20px;
+            margin-bottom: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-easy { background: linear-gradient(135deg, #059669, #10b981); }
+        .btn-hard { background: linear-gradient(135deg, #dc2626, #ef4444); }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        /* Configuración y Toggle Switch */
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 16px 0;
+            padding: 12px 14px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: left;
+        }
+
+        .setting-label {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .setting-desc {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        input[type="range"] {
+            width: 140px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        /* Interruptor Toggle Moderno */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: rgba(255, 255, 255, 0.15);
+            transition: 0.3s;
+            border-radius: 34px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+            border-color: #60a5fa;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        /* Tarjetas de Subida de Nivel */
+        .upgrade-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            max-width: 720px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .upgrade-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-glow);
+            border-radius: 14px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .upgrade-card:hover {
+            transform: translateY(-4px);
+            border-color: #60a5fa;
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+        }
+
+        .upgrade-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #60a5fa;
+            margin-bottom: 8px;
+        }
+
+        .upgrade-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Notificaciones Flotantes */
+        #toast-container {
+            position: fixed;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        .toast {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(96, 165, 250, 0.4);
+            color: #fff;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            backdrop-filter: blur(8px);
+            animation: fadeUp 2.2s forwards;
+        }
+
+        @keyframes fadeUp {
+            0% { opacity: 0; transform: translateY(10px); }
+            15% { opacity: 1; transform: translateY(0); }
+            80% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-15px); }
+        }
+
+        /* Panel de Administración (Debug) */
+        #admin-widget {
+            position: fixed;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #admin-toggle-btn {
+            background: rgba(15, 23, 42, 0.85);
+            color: #94a3b8;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+        }
+
+        #admin-panel {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid var(--border-glow);
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 8px;
+            width: 320px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+            font-size: 12px;
+        }
+
+        .admin-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .admin-btn-mini {
+            background: #1e293b;
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 3px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* =========================================================
+           CONTROLES TÁCTILES VIRTUALES (OPCIONALES / TOGGLE)
+           ========================================================= */
+        #touch-controls-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 25;
+        }
+
+        #joystick-zone {
+            position: absolute;
+            bottom: 32px;
+            left: 32px;
+            width: 130px;
+            height: 130px;
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        #joystick-base {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(96, 165, 250, 0.35);
+            backdrop-filter: blur(6px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 0 15px rgba(96, 165, 250, 0.15);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #joystick-stick {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #60a5fa, #2563eb);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.6);
+            position: absolute;
+            transform: translate(0px, 0px);
+            transition: transform 0.05s linear;
+        }
+
+        #touch-jump-btn {
+            position: absolute;
+            bottom: 42px;
+            right: 36px;
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(167, 139, 250, 0.35), rgba(124, 58, 237, 0.55));
+            border: 2px solid rgba(167, 139, 250, 0.65);
+            backdrop-filter: blur(6px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            touch-action: none;
+            transition: transform 0.08s ease, background 0.1s ease;
+        }
+
+        #touch-jump-btn:active,
+        #touch-jump-btn.pressed {
+            transform: scale(0.91);
+            background: radial-gradient(circle at 30% 30%, rgba(167, 139, 250, 0.75), rgba(124, 58, 237, 0.9));
+            box-shadow: 0 0 20px rgba(167, 139, 250, 0.7);
+        }
+
+        #mobile-pause-btn {
+            position: absolute;
+            top: 18px;
+            right: 24px;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-glow);
+            color: #fff;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD de Partida -->
+    <div id="hud">
+        <div class="hud-bars">
+            <div class="bar-container">
+                <div id="hp-fill" class="bar-fill"></div>
+                <div id="hp-text" class="bar-text">100 / 100 HP</div>
+            </div>
+            <div class="bar-container">
+                <div id="xp-fill" class="bar-fill"></div>
+                <div id="xp-text" class="bar-text">Nivel 1 (0%)</div>
+            </div>
+        </div>
+
+        <div class="hud-stats">
+            <div class="stat-box">
+                <div class="stat-label">Nivel</div>
+                <div id="hud-level" class="stat-value">1</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Oleada</div>
+                <div id="hud-wave" class="stat-value">1</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Bajas</div>
+                <div id="hud-kills" class="stat-value">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Capa de Controles Táctiles (Opcionales) -->
+    <div id="touch-controls-layer" class="hidden">
+        <button id="mobile-pause-btn" title="Pausar">❚❚</button>
+        <div id="joystick-zone">
+            <div id="joystick-base">
+                <div id="joystick-stick"></div>
+            </div>
+        </div>
+        <div id="touch-jump-btn">SALTAR</div>
+    </div>
+
+    <!-- Notificaciones Flotantes -->
+    <div id="toast-container"></div>
+
+    <!-- Menú Principal -->
+    <div id="main-menu" class="overlay-screen">
+        <div class="menu-card">
+            <h1 class="game-title">CUBE SURVIVORS</h1>
+            <div class="subtitle">Ultimate Edition</div>
+            <button class="btn btn-easy" onclick="startGame('easy')">MODO FÁCIL</button>
+            <button class="btn btn-hard" onclick="startGame('hard')">MODO DIFÍCIL</button>
+            <button class="btn btn-secondary" onclick="openSettings()">CONFIGURACIÓN</button>
+        </div>
+    </div>
+
+    <!-- Menú de Configuración -->
+    <div id="settings-menu" class="overlay-screen hidden">
+        <div class="menu-card">
+            <h2 style="margin-bottom: 8px;">Configuración</h2>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px;">Personaliza tu experiencia de juego</p>
+
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">Volumen de Música</div>
+                    <div class="setting-desc">Ajusta el audio de fondo</div>
+                </div>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.4">
+            </div>
+
+            <div class="setting-row">
+                <div>
+                    <div class="setting-label">Controles en Pantalla</div>
+                    <div class="setting-desc">Activar Joystick y Botón de Salto</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="touch-controls-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <button class="btn btn-secondary" style="margin-top: 16px;" onclick="closeSettings()">VOLVER</button>
+        </div>
+    </div>
+
+    <!-- Menú de Pausa -->
+    <div id="pause-menu" class="overlay-screen hidden">
+        <div class="menu-card">
+            <h2 style="margin-bottom: 20px;">JUEGO PAUSADO</h2>
+            <button class="btn btn-easy" onclick="togglePause()">REANUDAR</button>
+            <button class="btn btn-secondary" onclick="openSettingsFromPause()">CONFIGURACIÓN</button>
+            <button class="btn btn-hard" onclick="returnToMainMenu()">MENÚ PRINCIPAL</button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Subida de Nivel -->
+    <div id="levelup-menu" class="overlay-screen hidden">
+        <h2 style="font-size: 1.8rem; color: #60a5fa;">¡SUBISTE DE NIVEL!</h2>
+        <p style="color: var(--text-muted);">Elige una mejora para tu cubo</p>
+        <div id="upgrade-options" class="upgrade-grid"></div>
+    </div>
+
+    <!-- Pantalla Game Over -->
+    <div id="gameover-menu" class="overlay-screen hidden">
+        <div class="menu-card">
+            <h2 style="font-size: 2rem; color: var(--danger); margin-bottom: 10px;">GAME OVER</h2>
+            <p id="gameover-stats" style="color: var(--text-muted); margin-bottom: 24px; line-height: 1.6;"></p>
+            <button class="btn btn-easy" onclick="returnToMainMenu()">VOLVER AL MENÚ</button>
+        </div>
+    </div>
+
+    <!-- Panel de Administración (Debug) -->
+    <div id="admin-widget">
+        <div id="admin-panel" class="hidden">
+            <div style="font-weight: 800; color: #60a5fa; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px;">
+                PANEL DE ADMINISTRACIÓN
+            </div>
+            <div class="admin-row">
+                <span>Modo Dios (Invencible)</span>
+                <input type="checkbox" id="admin-godmode">
+            </div>
+            <div class="admin-row">
+                <span>Oleada Actual: <strong id="admin-wave-val">1</strong></span>
+                <div>
+                    <button class="admin-btn-mini" onclick="adminChangeWave(-1)">-</button>
+                    <button class="admin-btn-mini" onclick="adminChangeWave(1)">+</button>
+                </div>
+            </div>
+            <div id="admin-skills-list" style="margin-top: 10px;"></div>
+        </div>
+        <button id="admin-toggle-btn" onclick="toggleAdminPanel()">⚙ Admin Debug</button>
+    </div>
+
+    <!-- Audio BGM en Base64 -->
+    <audio id="bgm-audio" loop preload="auto">
+        <source src="data:audio/ogg;base64,T2dnUwACAAAAAAAAAABVDxAAAAAAAHC3+scBE09wdXNIZWFkAQE4AYA+AAAAAABPZ2dTAAAAAAAAAAAAAFUPEAEAAACm04n2AU9wdXNUYWdzGAAAAEdvb2dsZSBHZW5lcmF0ZWQgQXVkaW8AAAAA" type="audio/ogg">
+    </audio>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let gameState = 'MENU'; // MENU, PLAYING, PAUSED, LEVELUP, GAMEOVER
+        let difficulty = 'easy';
+        let previousScreen = 'main-menu';
+
+        // Configuración de Controles Táctiles (Opcionales con Toggle)
+        let touchControlsEnabled = false;
+        const touchToggleEl = document.getElementById('touch-controls-toggle');
+        const touchLayerEl = document.getElementById('touch-controls-layer');
+        touchToggleEl.checked = touchControlsEnabled;
+
+        function updateTouchControlsVisibility() {
+            if (touchControlsEnabled && gameState === 'PLAYING') {
+                touchLayerEl.classList.remove('hidden');
+            } else {
+                touchLayerEl.classList.add('hidden');
+            }
+        }
+
+        touchToggleEl.addEventListener('change', (e) => {
+            touchControlsEnabled = e.target.checked;
+            updateTouchControlsVisibility();
+            showToast(touchControlsEnabled ? 'Controles táctiles activados' : 'Controles táctiles desactivados');
+        });
+
+        // Audio
+        const bgmAudio = document.getElementById('bgm-audio');
+        const volumeSlider = document.getElementById('volume-slider');
+        bgmAudio.volume = parseFloat(volumeSlider.value);
+
+        volumeSlider.addEventListener('input', (e) => {
+            bgmAudio.volume = parseFloat(e.target.value);
+        });
+
+        // Jugador y Habilidades
+        const player = {
+            x: 0,
+            y: 0,
+            baseSize: 28,
+            size: 28,
+            speed: 4.2,
+            hp: 100,
+            maxHp: 100,
+            xp: 0,
+            nextXp: 50,
+            level: 1,
+            kills: 0,
+            isJumping: false,
+            jumpProgress: 0,
+            jumpDuration: 38,
+            fireCooldown: 0
+        };
+
+        const skills = {
+            multishot: { name: 'Disparar Balas', level: 1, max: 10, desc: 'Aumenta proyectiles y cadencia de disparo.' },
+            fireAura:  { name: 'Aura de Fuego', level: 0, max: 10, desc: 'Daña continuamente a los enemigos cercanos.' },
+            leech:     { name: 'Sanguijuela', level: 0, max: 10, desc: 'Recupera vida al eliminar enemigos.' },
+            swift:     { name: 'Veloz', level: 0, max: 10, desc: 'Incrementa la velocidad de movimiento.' },
+            agility:   { name: 'Agilidad', level: 0, max: 10, desc: 'Reduce el tiempo de recuperación del salto.' },
+            divinity:  { name: 'Divinidad', level: 0, max: 10, desc: 'Aumenta el daño global y el alcance de recogida.' }
+        };
+
+        let wave = 1;
+        let waveTimer = 0;
+        let spawnTimer = 0;
+        let enemies = [];
+        let bullets = [];
+        let gems = [];
+        let particles = [];
+
+        // Teclado y Joystick
+        const keys = {};
+        const joystickInput = {
+            active: false,
+            touchId: null,
+            dx: 0,
+            dy: 0
+        };
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' && gameState === 'PLAYING') {
+                e.preventDefault();
+                triggerJump();
+            }
+            if (e.code === 'Backspace' && (gameState === 'PLAYING' || gameState === 'PAUSED')) {
+                e.preventDefault();
+                togglePause();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // Joystick Virtual Analógico
+        const joystickZone = document.getElementById('joystick-zone');
+        const joystickStick = document.getElementById('joystick-stick');
+        const touchJumpBtn = document.getElementById('touch-jump-btn');
+        const mobilePauseBtn = document.getElementById('mobile-pause-btn');
+        const maxJoystickRadius = 42;
+
+        function handleJoystickMove(clientX, clientY) {
+            const rect = joystickZone.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            let deltaX = clientX - centerX;
+            let deltaY = clientY - centerY;
+            const distance = Math.hypot(deltaX, deltaY);
+
+            if (distance > maxJoystickRadius) {
+                const angle = Math.atan2(deltaY, deltaX);
+                deltaX = Math.cos(angle) * maxJoystickRadius;
+                deltaY = Math.sin(angle) * maxJoystickRadius;
+            }
+
+            joystickStick.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+            joystickInput.dx = deltaX / maxJoystickRadius;
+            joystickInput.dy = deltaY / maxJoystickRadius;
+        }
+
+        function resetJoystick() {
+            joystickInput.active = false;
+            joystickInput.touchId = null;
+            joystickInput.dx = 0;
+            joystickInput.dy = 0;
+            joystickStick.style.transform = 'translate(0px, 0px)';
+        }
+
+        joystickZone.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!touchControlsEnabled || gameState !== 'PLAYING') return;
+            const touch = e.changedTouches[0];
+            joystickInput.active = true;
+            joystickInput.touchId = touch.identifier;
+            handleJoystickMove(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        joystickZone.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!joystickInput.active) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                if (touch.identifier === joystickInput.touchId) {
+                    handleJoystickMove(touch.clientX, touch.clientY);
+                    break;
+                }
+            }
+        }, { passive: false });
+
+        joystickZone.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joystickInput.touchId) {
+                    resetJoystick();
+                    break;
+                }
+            }
+        }, { passive: false });
+
+        joystickZone.addEventListener('touchcancel', resetJoystick);
+
+        // Soporte de ratón para pruebas en escritorio
+        joystickZone.addEventListener('mousedown', (e) => {
+            if (!touchControlsEnabled || gameState !== 'PLAYING') return;
+            joystickInput.active = true;
+            handleJoystickMove(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (joystickInput.active && joystickInput.touchId === null) {
+                handleJoystickMove(e.clientX, e.clientY);
+            }
+        });
+        window.addEventListener('mouseup', () => {
+            if (joystickInput.active && joystickInput.touchId === null) {
+                resetJoystick();
+            }
+        });
+
+        // Botón de Salto Táctil
+        touchJumpBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!touchControlsEnabled || gameState !== 'PLAYING') return;
+            touchJumpBtn.classList.add('pressed');
+            triggerJump();
+        }, { passive: false });
+
+        touchJumpBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            touchJumpBtn.classList.remove('pressed');
+        }, { passive: false });
+
+        touchJumpBtn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            if (!touchControlsEnabled || gameState !== 'PLAYING') return;
+            touchJumpBtn.classList.add('pressed');
+            triggerJump();
+        });
+        touchJumpBtn.addEventListener('mouseup', () => touchJumpBtn.classList.remove('pressed'));
+
+        mobilePauseBtn.addEventListener('click', () => {
+            if (gameState === 'PLAYING' || gameState === 'PAUSED') togglePause();
+        });
+
+        // Mecánicas
+        function triggerJump() {
+            if (player.isJumping) return;
+            player.isJumping = true;
+            player.jumpProgress = 0;
+        }
+
+        function startGame(selectedDiff) {
+            difficulty = selectedDiff;
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            player.hp = 100;
+            player.maxHp = 100;
+            player.xp = 0;
+            player.nextXp = 50;
+            player.level = 1;
+            player.kills = 0;
+            player.isJumping = false;
+            player.size = player.baseSize;
+
+            Object.keys(skills).forEach(k => skills[k].level = (k === 'multishot' ? 1 : 0));
+            wave = 1;
+            waveTimer = 0;
+            enemies = [];
+            bullets = [];
+            gems = [];
+            particles = [];
+            resetJoystick();
+
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('hud').style.display = 'flex';
+            gameState = 'PLAYING';
+            updateTouchControlsVisibility();
+            updateHUD();
+            renderAdminSkills();
+
+            bgmAudio.play().catch(() => {});
+            showToast(`Partida iniciada - Modo ${difficulty === 'easy' ? 'Fácil' : 'Difícil'}`);
+        }
+
+        function togglePause() {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                resetJoystick();
+                updateTouchControlsVisibility();
+                document.getElementById('pause-menu').classList.remove('hidden');
+            } else if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                document.getElementById('pause-menu').classList.add('hidden');
+                updateTouchControlsVisibility();
+            }
+        }
+
+        function openSettings() {
+            previousScreen = 'main-menu';
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('settings-menu').classList.remove('hidden');
+        }
+
+        function openSettingsFromPause() {
+            previousScreen = 'pause-menu';
+            document.getElementById('pause-menu').classList.add('hidden');
+            document.getElementById('settings-menu').classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-menu').classList.add('hidden');
+            document.getElementById(previousScreen).classList.remove('hidden');
+        }
+
+        function returnToMainMenu() {
+            gameState = 'MENU';
+            resetJoystick();
+            updateTouchControlsVisibility();
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('pause-menu').classList.add('hidden');
+            document.getElementById('gameover-menu').classList.add('hidden');
+            document.getElementById('main-menu').classList.remove('hidden');
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 2200);
+        }
+
+        function toggleAdminPanel() {
+            document.getElementById('admin-panel').classList.toggle('hidden');
+            renderAdminSkills();
+        }
+
+        function adminChangeWave(delta) {
+            wave = Math.max(1, wave + delta);
+            document.getElementById('admin-wave-val').textContent = wave;
+            updateHUD();
+        }
+
+        function renderAdminSkills() {
+            const container = document.getElementById('admin-skills-list');
+            container.innerHTML = '';
+            Object.keys(skills).forEach(key => {
+                const s = skills[key];
+                const row = document.createElement('div');
+                row.className = 'admin-row';
+                row.innerHTML = `
+                    <span>${s.name}: <strong>Nv.${s.level}</strong></span>
+                    <div>
+                        <button class="admin-btn-mini" onclick="adjustSkill('${key}', -1)">-</button>
+                        <button class="admin-btn-mini" onclick="adjustSkill('${key}', 1)">+</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function adjustSkill(key, delta) {
+            skills[key].level = Math.max(0, Math.min(skills[key].max, skills[key].level + delta));
+            renderAdminSkills();
+        }
+
+        function triggerLevelUp() {
+            gameState = 'LEVELUP';
+            resetJoystick();
+            updateTouchControlsVisibility();
+
+            const pool = Object.keys(skills).filter(k => skills[k].level < skills[k].max);
+            const shuffled = pool.sort(() => 0.5 - Math.random()).slice(0, 3);
+            const container = document.getElementById('upgrade-options');
+            container.innerHTML = '';
+
+            if (shuffled.length === 0) {
+                player.hp = Math.min(player.maxHp, player.hp + 30);
+                gameState = 'PLAYING';
+                updateTouchControlsVisibility();
+                return;
+            }
+
+            shuffled.forEach(key => {
+                const s = skills[key];
+                const card = document.createElement('div');
+                card.className = 'upgrade-card';
+                card.innerHTML = `
+                    <div class="upgrade-title">${s.name} (Nv. ${s.level + 1})</div>
+                    <div class="upgrade-desc">${s.desc}</div>
+                `;
+                card.onclick = () => {
+                    s.level++;
+                    document.getElementById('levelup-menu').classList.add('hidden');
+                    gameState = 'PLAYING';
+                    updateTouchControlsVisibility();
+                    renderAdminSkills();
+                    showToast(`Mejora obtenida: ${s.name}`);
+                };
+                container.appendChild(card);
+            });
+
+            document.getElementById('levelup-menu').classList.remove('hidden');
+        }
+
+        function update() {
+            if (gameState !== 'PLAYING') return;
+
+            let moveX = 0;
+            let moveY = 0;
+
+            if (keys['KeyW'] || keys['ArrowUp']) moveY -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) moveY += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+
+            if (moveX !== 0 || moveY !== 0) {
+                const len = Math.hypot(moveX, moveY);
+                moveX /= len;
+                moveY /= len;
+            } else if (joystickInput.active) {
+                moveX = joystickInput.dx;
+                moveY = joystickInput.dy;
+            }
+
+            const currentSpeed = player.speed * (1 + skills.swift.level * 0.12);
+            player.x += moveX * currentSpeed;
+            player.y += moveY * currentSpeed;
+
+            const margin = player.size / 2;
+            player.x = Math.max(margin, Math.min(canvas.width - margin, player.x));
+            player.y = Math.max(margin, Math.min(canvas.height - margin, player.y));
+
+            if (player.isJumping) {
+                const effectiveDuration = Math.max(18, player.jumpDuration - skills.agility.level * 2);
+                player.jumpProgress++;
+                const t = player.jumpProgress / effectiveDuration;
+
+                if (t < 0.5) {
+                    player.size = player.baseSize * (1 + Math.sin(t * Math.PI) * 0.85);
+                } else if (t < 1) {
+                    player.size = player.baseSize * (1 - Math.sin((t - 0.5) * Math.PI) * 0.45);
+                } else {
+                    player.isJumping = false;
+                    player.size = player.baseSize;
+                }
+            }
+
+            waveTimer++;
+            if (waveTimer >= 900) {
+                wave++;
+                waveTimer = 0;
+                document.getElementById('admin-wave-val').textContent = wave;
+                showToast(`¡Oleada ${wave}!`);
+            }
+
+            spawnTimer++;
+            const spawnRate = Math.max(12, (difficulty === 'hard' ? 42 : 60) - wave * 3);
+            if (spawnTimer >= spawnRate) {
+                spawnTimer = 0;
+                spawnEnemy();
+            }
+
+            player.fireCooldown--;
+            if (player.fireCooldown <= 0 && enemies.length > 0) {
+                fireProjectiles();
+                player.fireCooldown = Math.max(10, 36 - skills.multishot.level * 2.5);
+            }
+
+            if (skills.fireAura.level > 0) {
+                const auraRadius = 75 + skills.fireAura.level * 18;
+                enemies.forEach(en => {
+                    if (Math.hypot(en.x - player.x, en.y - player.y) < auraRadius) {
+                        en.hp -= (0.25 + skills.fireAura.level * 0.15) * (1 + skills.divinity.level * 0.1);
+                    }
+                });
+            }
+
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx;
+                b.y += b.vy;
+                b.life--;
+                if (b.life <= 0) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const en = enemies[j];
+                    if (Math.hypot(b.x - en.x, b.y - en.y) < en.size / 2 + 6) {
+                        en.hp -= b.damage;
+                        bullets.splice(i, 1);
+                        break;
+                    }
+                }
+            }
+
+            const godMode = document.getElementById('admin-godmode').checked;
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const en = enemies[i];
+                const angle = Math.atan2(player.y - en.y, player.x - en.x);
+                en.x += Math.cos(angle) * en.speed;
+                en.y += Math.sin(angle) * en.speed;
+
+                if (!player.isJumping && !godMode) {
+                    const dist = Math.hypot(player.x - en.x, player.y - en.y);
+                    if (dist < (player.size + en.size) / 2) {
+                        player.hp -= difficulty === 'hard' ? 0.65 : 0.35;
+                        if (player.hp <= 0) {
+                            endGame();
+                            return;
+                        }
+                    }
+                }
+
+                if (en.hp <= 0) {
+                    player.kills++;
+                    if (skills.leech.level > 0) {
+                        player.hp = Math.min(player.maxHp, player.hp + skills.leech.level * 0.8);
+                    }
+                    gems.push({ x: en.x, y: en.y, value: 15 + wave * 3 });
+                    enemies.splice(i, 1);
+                }
+            }
+
+            const pickupRadius = 70 + skills.divinity.level * 25;
+            for (let i = gems.length - 1; i >= 0; i--) {
+                const g = gems[i];
+                const dist = Math.hypot(player.x - g.x, player.y - g.y);
+                if (dist < pickupRadius) {
+                    const angle = Math.atan2(player.y - g.y, player.x - g.x);
+                    g.x += Math.cos(angle) * 6.5;
+                    g.y += Math.sin(angle) * 6.5;
+                }
+                if (dist < player.size) {
+                    player.xp += g.value;
+                    gems.splice(i, 1);
+                    if (player.xp >= player.nextXp) {
+                        player.xp -= player.nextXp;
+                        player.level++;
+                        player.nextXp = Math.floor(player.nextXp * 1.35);
+                        triggerLevelUp();
+                    }
+                }
+            }
+
+            updateHUD();
+        }
+
+        function spawnEnemy() {
+            const side = Math.floor(Math.random() * 4);
+            let x, y;
+            if (side === 0) { x = Math.random() * canvas.width; y = -30; }
+            else if (side === 1) { x = canvas.width + 30; y = Math.random() * canvas.height; }
+            else if (side === 2) { x = Math.random() * canvas.width; y = canvas.height + 30; }
+            else { x = -30; y = Math.random() * canvas.height; }
+
+            const diffMult = difficulty === 'hard' ? 1.45 : 1;
+            enemies.push({
+                x,
+                y,
+                size: 24 + Math.random() * 10,
+                speed: (1.4 + Math.random() * 0.9 + wave * 0.08) * (difficulty === 'hard' ? 1.2 : 1),
+                hp: (18 + wave * 8) * diffMult
+            });
+        }
+
+        function fireProjectiles() {
+            let nearest = null;
+            let minDist = Infinity;
+            enemies.forEach(en => {
+                const d = Math.hypot(en.x - player.x, en.y - player.y);
+                if (d < minDist) {
+                    minDist = d;
+                    nearest = en;
+                }
+            });
+            if (!nearest) return;
+
+            const baseAngle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+            const count = skills.multishot.level;
+            const spread = 0.14;
+            const dmg = (14 + skills.multishot.level * 4) * (1 + skills.divinity.level * 0.2);
+
+            for (let i = 0; i < count; i++) {
+                const offset = (i - (count - 1) / 2) * spread;
+                const angle = baseAngle + offset;
+                bullets.push({
+                    x: player.x,
+                    y: player.y,
+                    vx: Math.cos(angle) * 9,
+                    vy: Math.sin(angle) * 9,
+                    damage: dmg,
+                    life: 75
+                });
+            }
+        }
+
+        function updateHUD() {
+            const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
+            document.getElementById('hp-fill').style.width = `${hpPct}%`;
+            document.getElementById('hp-text').textContent = `${Math.ceil(player.hp)} / ${player.maxHp} HP`;
+
+            const xpPct = Math.min(100, (player.xp / player.nextXp) * 100);
+            document.getElementById('xp-fill').style.width = `${xpPct}%`;
+            document.getElementById('xp-text').textContent = `Nivel ${player.level} (${Math.floor(xpPct)}%)`;
+
+            document.getElementById('hud-level').textContent = player.level;
+            document.getElementById('hud-wave').textContent = wave;
+            document.getElementById('hud-kills').textContent = player.kills;
+        }
+
+        function endGame() {
+            gameState = 'GAMEOVER';
+            resetJoystick();
+            updateTouchControlsVisibility();
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('gameover-stats').innerHTML = `
+                Nivel alcanzado: <strong>${player.level}</strong><br>
+                Oleada superada: <strong>${wave}</strong><br>
+                Enemigos eliminados: <strong>${player.kills}</strong>
+            `;
+            document.getElementById('gameover-menu').classList.remove('hidden');
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            const gridSize = 50;
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            if (gameState === 'MENU') return;
+
+            if (skills.fireAura.level > 0) {
+                const auraRadius = 75 + skills.fireAura.level * 18;
+                const grad = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, auraRadius);
+                grad.addColorStop(0, 'rgba(239, 68, 68, 0.05)');
+                grad.addColorStop(1, 'rgba(239, 68, 68, 0.25)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, auraRadius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            gems.forEach(g => {
+                ctx.fillStyle = '#38bdf8';
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(g.x, g.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = '#facc15';
+            bullets.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            enemies.forEach(en => {
+                ctx.fillStyle = '#ef4444';
+                ctx.shadowColor = 'rgba(239, 68, 68, 0.5)';
+                ctx.shadowBlur = 10;
+                ctx.fillRect(en.x - en.size / 2, en.y - en.size / 2, en.size, en.size);
+            });
+            ctx.shadowBlur = 0;
+
+            ctx.save();
+            if (player.isJumping) {
+                ctx.globalAlpha = 0.7;
+                ctx.shadowColor = '#a78bfa';
+                ctx.shadowBlur = 22;
+                ctx.fillStyle = '#a78bfa';
+            } else {
+                ctx.shadowColor = '#3b82f6';
+                ctx.shadowBlur = 16;
+                ctx.fillStyle = '#3b82f6';
+            }
+            ctx.fillRect(
+                player.x - player.size / 2,
+                player.y - player.size / 2,
+                player.size,
+                player.size
+            );
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(
+                player.x - player.size / 2,
+                player.y - player.size / 2,
+                player.size,
+                player.size
+            );
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
